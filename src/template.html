@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vowel Mines</title>
+<!--
+Word lists derived from SCOWL. Copyright 2000-2016 by Kevin Atkinson.
+Permission to use, copy, modify, distribute and sell these word lists, the
+associated scripts, the output created from the scripts, and its documentation
+for any purpose is hereby granted without fee, provided that the above copyright
+notice appears in all copies and that both that copyright notice and this
+permission notice appear in supporting documentation. Kevin Atkinson makes no
+representations about the suitability of this array for any purpose. It is
+provided "as is" without express or implied warranty.
+
+Spanish word list derived from an-array-of-spanish-words, copyright 2016 Zeke
+Sikelianos (MIT License), filtered by word frequency from FrequencyWords by
+Hermit Dave (https://github.com/hermitdave/FrequencyWords), CC BY-SA 4.0.
+Changes: filtered by length and frequency, accents removed from vowels.
+-->
+<style>
+:root{color-scheme:light;--bg:#e6ebe4;--ink:#1d2b28;--soft:#546661;--tile:#2f5d57;--tile-ink:#fff;--open:#fbfcf8;--line:#b9c5bd;--flag:#f2b632;--boom:#c8402f;--sure:#d9efe0}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#16201e;--ink:#e8eeea;--soft:#9db0aa;--tile:#3f7a72;--tile-ink:#fff;--open:#25322f;--line:#40524d;--flag:#f2b632;--boom:#d9503e;--sure:#28493b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif;min-height:100vh}
+main{max-width:440px;margin:0 auto;padding:16px 16px 32px}
+main.wide{max-width:680px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+h1{font-size:1.5rem;margin:0;letter-spacing:-.02em}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
+.levels{display:flex;gap:4px;margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:4px}
+.levels button{flex:1;min-height:40px;border:0;background:none;border-radius:7px}
+.levels [aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.setup{display:flex;gap:12px;margin:12px 0}
+.setup label{flex:1;color:var(--soft);font-size:.875rem}
+.setup select{display:block;width:100%;min-height:40px;margin-top:2px;padding:0 8px;font:inherit;font-size:1rem;color:var(--ink);background:var(--open);border:1px solid var(--line);border-radius:10px}
+.status{display:flex;justify-content:space-between;color:var(--soft);font-variant-numeric:tabular-nums;margin-bottom:8px}
+#fit{container-type:inline-size}
+#board{--sq:min(76px,calc((100cqw - (var(--w) - 1) * var(--gap)) / var(--w)));--gap:clamp(3px,calc(9px - var(--w) * .6px),6px);display:grid;grid-template-columns:repeat(var(--w),var(--sq));gap:var(--gap);justify-content:center;user-select:none;-webkit-user-select:none}
+#board.wait{opacity:.4;pointer-events:none}
+.sq{position:relative;aspect-ratio:1;border:0;border-radius:calc(var(--sq) * .13);padding:0;background:var(--tile);color:var(--tile-ink);font-size:calc(var(--sq) * .52);line-height:1;font-weight:700;text-transform:uppercase;-webkit-touch-callout:none}
+.sq.block{visibility:hidden}
+.sq.open:has(small){padding:calc(var(--sq) * .14) calc(var(--sq) * .16) 0 0}
+.sq.open{background:var(--open);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.sq.flag{background:var(--flag);color:#1d2b28}
+.sq.hint{box-shadow:inset 0 0 0 4px var(--flag)}
+.sq.won{background:var(--sure);color:var(--ink)}
+.sq.boom{background:var(--boom);color:#fff}
+.sq.missed{opacity:.55}
+.sq small{position:absolute;top:5%;right:7%;font-size:max(.42em,10px);line-height:1;font-weight:700;color:var(--soft)}
+#msg{min-height:3em;margin:12px 0;text-align:center}
+#msg strong{display:block;font-size:1.15rem}
+.row{display:flex;gap:8px}
+.row button,dialog button{flex:1;min-height:46px;border:1px solid var(--line);background:var(--open);border-radius:10px}
+.row .main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+.stats{width:100%;border-collapse:collapse;margin-top:20px;font-variant-numeric:tabular-nums}
+.stats caption{text-align:left;font-weight:600;padding-bottom:4px}
+.stats th,.stats td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line);font-weight:400}
+.stats th{color:var(--soft);font-size:.8125rem;line-height:1.25;vertical-align:bottom}.stats :first-child{text-align:left}
+.link{border:0;background:none;text-decoration:underline;padding:8px 0}
+dialog{border:0;border-radius:14px;background:var(--open);color:var(--ink);max-width:400px;width:calc(100% - 32px);padding:20px}
+dialog::backdrop{background:#0008}
+dialog h2{margin:0 0 8px;font-size:1.2rem}dialog ul{padding-left:20px;margin:0 0 16px}dialog li{margin:6px 0}
+#pick .row button{font-size:1.4rem;font-weight:700}#pick .row+.row{margin-top:8px}#pick .row+.row button{font-size:1rem;font-weight:400}
+@media(prefers-reduced-motion:no-preference){.sq.boom{animation:pop .25s}@keyframes pop{50%{transform:scale(1.12)}}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Vowel Mines</h1><button class="link" id="helpBtn" data-t="help"></button></header>
+<div class="setup"><label><span data-t="lang"></span><select id="lang"><option value="en">English</option><option value="es">Español</option></select></label><label><span data-t="width"></span><select id="w"></select></label><label><span data-t="height"></span><select id="h"></select></label></div>
+<div class="levels" role="group">
+<button data-level="easy" data-t="easy"></button><button data-level="normal" data-t="normal"></button><button data-level="hard" data-t="hard"></button></div>
+<div class="status"><span id="left"></span><span id="time"></span></div>
+<div id="fit"><div id="board" role="group"></div></div>
+<div id="msg" role="status"></div>
+<div class="row"><button id="hint" data-t="hint"></button><button id="retry" data-t="retry"></button><button id="new" class="main" data-t="new"></button></div>
+<table class="stats"><caption id="statsFor"></caption><thead><tr><th data-t="level"></th><th data-t="wonCol"></th><th data-t="streak"></th><th data-t="bestStreak"></th><th data-t="bestTime"></th><th data-t="median"></th></tr></thead><tbody id="stats"></tbody></table>
+</main>
+<dialog id="help"><h2 data-t="help"></h2><ul></ul><form method="dialog" class="row"><button class="main" data-t="play"></button></form></dialog>
+<dialog id="pick"><h2 data-t="which"></h2><form method="dialog"><div class="row"><button value="a">A</button><button value="e">E</button><button value="i">I</button><button value="o">O</button><button value="u">U</button></div><div class="row"><button value="clear" data-t="clear"></button><button value="" data-t="cancel"></button></div></form></dialog>
+<script id="engine">
+const WORDS = /*WORDS*/;
+/*ENGINE*/
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem("vowelmines." + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("vowelmines." + k, JSON.stringify(v)); } catch {} },
+};
+const TEXT = {
+  en: {
+    help: "How to play", lang: "Words", width: "Width (x)", height: "Height (y)", easy: "Easy", normal: "Normal", hard: "Hard",
+    hint: "Show a safe square", retry: "Restart board", new: "New board", level: "Level", wonCol: "Won", streak: "Streak",
+    bestStreak: "Best streak", bestTime: "Best time", median: "Median", which: "Which vowel?", clear: "Clear", cancel: "Cancel", play: "Play",
+    making: "Making a board…", left: n => `${n} consonant${n === 1 ? "" : "s"} left`, statsFor: (w, h) => `English, ${w}×${h}`,
+    cleared: "Board cleared", boom: "Boom", hints: n => ` with ${n} hint${n > 1 ? "s" : ""}`, replay: ". Replays don’t count in your stats",
+    lost: v => `That was the vowel ${v}. Restart this board or try a new one.`,
+    byCount: "The outlined square is safe. The numbers alone prove it.",
+    byWord: "The outlined square is safe. You need the words as well as the numbers to prove it.",
+    at: (r, c) => `Row ${r} column ${c}`, closed: "Closed", open: (c, n) => `${c}, ${n} vowels touching`, vowel: "Vowel", missed: "not opened",
+    flagged: "Flagged", pencilled: "Pencilled", safe: "safe to open", board: "Board", levels: "Difficulty",
+    rules: ["Every A, E, I, O and U is a mine. Open every consonant to win. Open a vowel and the board blows up.",
+      "Y counts as a consonant, so it is always safe.", "Every run of three or more squares, across or down, is a word.",
+      "The small number on an open square counts the vowels touching it, diagonals included.",
+      "Tap to flag. Double tap to open. Hold to pencil in a vowel.",
+      "Keyboard: arrows move, Enter opens, Space flags, A E I O U pencils in. Right-click also flags.",
+      "No board needs a guess. Easy can be solved from the numbers alone. Normal and Hard also need the words. Hard starts with only a few open squares."],
+  },
+  es: {
+    help: "Cómo se juega", lang: "Palabras", width: "Ancho (x)", height: "Alto (y)", easy: "Fácil", normal: "Normal", hard: "Difícil",
+    hint: "Ver casilla segura", retry: "Reiniciar tablero", new: "Tablero nuevo", level: "Nivel", wonCol: "Ganados", streak: "Racha",
+    bestStreak: "Mejor racha", bestTime: "Mejor tiempo", median: "Mediana", which: "¿Qué vocal?", clear: "Borrar", cancel: "Cancelar", play: "Jugar",
+    making: "Creando un tablero…", left: n => n === 1 ? "Queda 1 consonante" : `Quedan ${n} consonantes`, statsFor: (w, h) => `Español, ${w}×${h}`,
+    cleared: "Tablero resuelto", boom: "¡Bum!", hints: n => ` con ${n} pista${n > 1 ? "s" : ""}`, replay: ". Las repeticiones no cuentan en tus estadísticas",
+    lost: v => `Era la vocal ${v}. Reinicia este tablero o prueba uno nuevo.`,
+    byCount: "La casilla marcada es segura. Los números bastan para demostrarlo.",
+    byWord: "La casilla marcada es segura. Para demostrarlo necesitas las palabras además de los números.",
+    at: (r, c) => `Fila ${r}, columna ${c}`, closed: "Cerrada", open: (c, n) => `${c}, ${n} vocales alrededor`, vowel: "Vocal", missed: "sin abrir",
+    flagged: "Con bandera", pencilled: "Anotada", safe: "se puede abrir", board: "Tablero", levels: "Dificultad",
+    rules: ["Cada A, E, I, O y U es una mina. Abre todas las consonantes para ganar. Si abres una vocal, el tablero explota.",
+      "La Y y la Ñ cuentan como consonantes, así que siempre son seguras.", "Tres o más casillas seguidas, en horizontal o vertical, forman una palabra.",
+      "Las palabras van sin tildes: ÁRBOL aparece como ARBOL.",
+      "El número pequeño de una casilla abierta indica cuántas vocales la tocan, también en diagonal.",
+      "Toca para poner una bandera. Toca dos veces para abrir. Mantén pulsado para anotar una vocal.",
+      "Teclado: las flechas mueven, Intro abre, Espacio pone una bandera y A E I O U anotan. El clic derecho también pone una bandera.",
+      "Ningún tablero obliga a adivinar. Fácil se resuelve solo con los números. Normal y Difícil también requieren las palabras. Difícil empieza con muy pocas casillas abiertas."],
+  },
+};
+const blankStats = () => ({ played: 0, won: 0, streak: 0, best: 0, times: [] });
+// Stats are kept per language and size, since times are not comparable across them.
+let stats = store.get("stats", {});
+if (LEVELS[Object.keys(stats)[0]]) { stats = { "en:5x5": stats }; store.set("stats", stats); } // from the first version
+const statsOf = (lang, w, h) => {
+  const s = stats[`${lang}:${w}x${h}`] ??= {};
+  for (const l in LEVELS) s[l] ??= blankStats();
+  return s;
+};
+const side = n => Number.isInteger(n) ? Math.min(MAX_SIDE, Math.max(MIN_SIDE, n)) : 5;
+let level = store.get("level", "normal"), lang = store.get("lang", "en"), W = side(store.get("w", 5)), H = side(store.get("h", 5));
+let game = null, request = 0, focusAt = 0;
+if (!LEVELS[level]) level = "normal";
+if (!TEXT[lang]) lang = "en";
+const t = k => TEXT[lang][k];
+
+// Boards are made in a worker, one ahead per setting, so play never stalls.
+const ready = {}, waiting = {};
+let worker = null;
+try {
+  const code = $("engine").textContent + ";onmessage=e=>postMessage([e.data,makeBoard(...JSON.parse(e.data))]);";
+  worker = new Worker(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
+  worker.onmessage = e => deliver(...e.data);
+  worker.onerror = () => { worker = null; for (const l in waiting) if (waiting[l]) { const f = waiting[l]; waiting[l] = null; f(makeBoard(...JSON.parse(l))); } };
+} catch { worker = null; }
+function deliver(l, b) {
+  if (waiting[l]) { const f = waiting[l]; waiting[l] = null; f(b); order(l); }
+  else ready[l] = b;
+}
+function order(l) { if (worker) worker.postMessage(l); }
+function getBoard(l, f) {
+  if (ready[l]) { const b = ready[l]; ready[l] = null; order(l); f(b); }
+  else if (worker) { const first = waiting[l] === undefined; waiting[l] = f; if (first) order(l); }
+  else setTimeout(() => f(makeBoard(...JSON.parse(l))), 30);
+}
+
+let squares = [];
+function layOut(w, h) {
+  squares = [...Array(w * h).keys()].map(i => {
+    const b = document.createElement("button");
+    b.className = "sq"; b.dataset.i = i; return b;
+  });
+  $("board").style.setProperty("--w", w);
+  $("board").replaceChildren(...squares);
+  document.querySelector("main").classList.toggle("wide", w > 6);
+}
+const fmt = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+const median = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+
+const consonantsLeft = g => g.grid.filter((c, i) => c && !isVowel(c) && !g.open.includes(i)).length;
+function start(board, l) {
+  game = { ...board, level: l, open: [...board.starters], marks: {}, time: 0, hints: 0, state: "play", hit: null, hintAt: null, replay: false };
+  focusAt = 0; layOut(board.w, board.h); say(""); render();
+}
+function newGame() {
+  const id = ++request, lv = level, l = JSON.stringify([level, lang, W, H]);
+  $("board").classList.add("wait"); say(t("making"));
+  getBoard(l, b => { if (id !== request) { ready[l] ??= b; return; } $("board").classList.remove("wait"); start(b, lv); });
+}
+function say(title, detail = "") {
+  $("msg").replaceChildren();
+  if (title && detail) { const s = document.createElement("strong"); s.textContent = title; $("msg").append(s, detail); }
+  else $("msg").textContent = title;
+}
+function render() {
+  const g = game, over = g.state !== "play";
+  if (!g.grid[focusAt]) focusAt = g.grid.findIndex(c => c);
+  squares.forEach((b, i) => {
+    const ch = g.grid[i];
+    if (!ch) { b.className = "sq block"; b.textContent = ""; return; }
+    const open = g.open.includes(i), v = isVowel(ch), mark = g.marks[i];
+    b.className = "sq"; b.tabIndex = i === focusAt ? 0 : -1;
+    let text = "", label = t("closed");
+    if (open) { b.classList.add("open"); text = ch; label = t("open")(ch, countAt(g, i)); }
+    else if (over && v) { b.classList.add(g.state === "won" ? "won" : "boom"); text = ch; label = `${t("vowel")} ${ch}`; }
+    else if (over) { b.classList.add("open", "missed"); text = ch; label = `${ch}, ${t("missed")}`; }
+    else if (mark) { b.classList.add("flag"); text = mark === "?" ? "⚑" : mark; label = mark === "?" ? t("flagged") : `${t("pencilled")} ${mark}`; }
+    if (!over && i === g.hintAt) { b.classList.add("hint"); label += `, ${t("safe")}`; }
+    b.textContent = text;
+    if (open) { const n = document.createElement("small"); n.textContent = countAt(g, i); b.append(n); }
+    b.setAttribute("aria-label", `${t("at")(Math.floor(i / g.w) + 1, i % g.w + 1)}: ${label}`);
+  });
+  const left = consonantsLeft(g);
+  $("left").textContent = t("left")(left);
+  $("time").textContent = fmt(g.time);
+  $("hint").disabled = over;
+  document.querySelectorAll("[data-level]").forEach(b => b.setAttribute("aria-pressed", b.dataset.level === level));
+  $("statsFor").textContent = t("statsFor")(g.w, g.h);
+  const table = statsOf(g.lang, g.w, g.h);
+  $("stats").replaceChildren(...Object.keys(LEVELS).map(l => {
+    const s = table[l], tr = document.createElement("tr");
+    [t(l), `${s.won}/${s.played}`, s.streak, s.best, s.times.length ? fmt(Math.min(...s.times)) : "–", s.times.length ? fmt(median(s.times)) : "–"]
+      .forEach(v => { const td = document.createElement("td"); td.textContent = v; tr.append(td); });
+    return tr;
+  }));
+  store.set("game", g);
+}
+function finish(won) {
+  const g = game, s = statsOf(g.lang, g.w, g.h)[g.level];
+  g.state = won ? "won" : "lost";
+  if (!g.replay) {
+    s.played++;
+    if (won) { s.won++; s.streak++; s.best = Math.max(s.best, s.streak); if (!g.hints) s.times.push(g.time); }
+    else s.streak = 0;
+    store.set("stats", stats);
+  }
+  const extra = (g.hints ? t("hints")(g.hints) : "") + (g.replay ? t("replay") : "");
+  won ? say(t("cleared"), `${fmt(g.time)}${extra}.`) : say(t("boom"), t("lost")(g.grid[g.hit].toUpperCase()));
+}
+const playing = i => game && game.state === "play" && !$("board").classList.contains("wait") && !game.open.includes(i);
+function openAt(i) {
+  if (!playing(i)) return;
+  delete game.marks[i];
+  if (game.hintAt === i) { game.hintAt = null; say(""); }
+  if (isVowel(game.grid[i])) { game.hit = i; finish(false); }
+  else { game.open.push(i); if (!consonantsLeft(game)) finish(true); }
+  render();
+}
+function mark(i, m) { if (!playing(i)) return; m ? game.marks[i] = m : delete game.marks[i]; render(); }
+const toggle = i => mark(i, game.marks[i] ? null : "?");
+
+// Tap flags at once; a second tap on the same square undoes that and opens it.
+let last = { i: -1, t: 0 }, press = null, held = false, picking = -1;
+function askVowel(i) { if (!playing(i)) return; picking = i; $("pick").returnValue = ""; $("pick").showModal(); }
+$("board").addEventListener("pointerdown", e => {
+  const b = e.target.closest(".sq"); held = false; clearTimeout(press);
+  if (b && e.button === 0) press = setTimeout(() => { held = true; last.i = -1; askVowel(+b.dataset.i); }, 450);
+});
+for (const t of ["pointerup", "pointercancel", "pointerleave"]) $("board").addEventListener(t, () => clearTimeout(press));
+$("board").addEventListener("click", e => {
+  const b = e.target.closest(".sq"); if (!b || held || e.detail === 0) return;
+  const i = +b.dataset.i, now = performance.now(); focusAt = i;
+  if (last.i === i && now - last.t < 350) { last.i = -1; openAt(i); }
+  else { last = { i, t: now }; toggle(i); }
+});
+$("board").addEventListener("contextmenu", e => {
+  e.preventDefault(); const b = e.target.closest(".sq");
+  if (b && e.pointerType !== "touch" && !held) toggle(+b.dataset.i);
+});
+$("pick").addEventListener("close", () => { const v = $("pick").returnValue; if (v) mark(picking, v === "clear" ? null : v); });
+$("board").addEventListener("keydown", e => {
+  const b = e.target.closest(".sq"); if (!b || e.ctrlKey || e.metaKey || e.altKey) return;
+  const i = +b.dataset.i, step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -game.w, ArrowDown: game.w }[e.key];
+  if (step) {
+    let j = i;
+    do { if (Math.abs(step) === 1 && Math.floor((j + step) / game.w) !== Math.floor(j / game.w)) return e.preventDefault(); j += step; } while (j >= 0 && j < squares.length && !game.grid[j]);
+    if (game.grid[j]) { b.tabIndex = -1; focusAt = j; squares[j].tabIndex = 0; squares[j].focus(); }
+  } else if (e.key === "Enter") { if (!e.repeat) openAt(i); }
+  else if (e.key === " ") { if (!e.repeat) toggle(i); }
+  else if (/^[aeiou]$/i.test(e.key)) mark(i, e.key.toLowerCase());
+  else if (e.key === "Backspace" || e.key === "Delete") mark(i, null);
+  else return;
+  e.preventDefault();
+});
+$("hint").onclick = () => {
+  if (!game || game.state !== "play" || game.hintAt !== null) return;
+  const g = game, byCount = provablySafe(g, g.open, false);
+  const safe = byCount.length ? byCount : provablySafe(g, g.open, true);
+  g.hintAt = pick(safe); g.hints++;
+  say(t(byCount.length ? "byCount" : "byWord"));
+  render();
+};
+$("retry").onclick = () => {
+  if (!game || $("board").classList.contains("wait")) return;
+  const seen = game.replay || game.state !== "play", { hints, time } = game;
+  start({ lang: game.lang, w: game.w, h: game.h, grid: game.grid, starters: game.starters }, game.level);
+  game.replay = seen;
+  if (!seen) { game.hints = hints; game.time = time; }
+  render();
+};
+$("new").onclick = newGame;
+document.querySelectorAll("[data-level]").forEach(b => b.onclick = () => {
+  if (b.dataset.level === level) return;
+  level = b.dataset.level; store.set("level", level);
+  document.querySelectorAll("[data-level]").forEach(x => x.setAttribute("aria-pressed", x === b)); newGame();
+});
+for (const id of ["w", "h"]) {
+  for (let n = MIN_SIDE; n <= MAX_SIDE; n++) $(id).add(new Option(n, n));
+  $(id).value = id === "w" ? W : H;
+  $(id).onchange = () => { const n = side(+$(id).value); id === "w" ? W = n : H = n; store.set(id, n); newGame(); };
+}
+function translate() {
+  document.documentElement.lang = lang; $("lang").value = lang;
+  document.querySelectorAll("[data-t]").forEach(e => { e.textContent = t(e.dataset.t); });
+  document.querySelector(".levels").setAttribute("aria-label", t("levels")); $("board").setAttribute("aria-label", t("board"));
+  $("help").querySelector("ul").replaceChildren(...t("rules").map(r => { const li = document.createElement("li"); li.textContent = r; return li; }));
+}
+$("lang").onchange = () => { lang = $("lang").value; store.set("lang", lang); translate(); newGame(); };
+translate();
+$("helpBtn").onclick = () => $("help").showModal();
+setInterval(() => {
+  if (!game || game.state !== "play" || document.hidden || $("help").open || $("board").classList.contains("wait")) return;
+  game.time++; $("time").textContent = fmt(game.time); store.set("game", game);
+}, 1000);
+
+const saved = store.get("game", null);
+if (saved && !saved.w) Object.assign(saved, { lang: "en", w: 5, h: 5 }); // from the first version
+if (saved && saved.state === "play" && saved.level === level && saved.lang === lang && saved.w === W && saved.h === H) { game = saved; layOut(W, H); render(); } else newGame();
+if (!store.get("seenHelp", false)) { store.set("seenHelp", true); $("help").showModal(); }
+</script>
+</body>
+</html>
